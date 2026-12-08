@@ -20,10 +20,10 @@
 library(shiny)
 library(bslib)
 # Add later as needed:
-# library(lme4)       # mixed models
-# library(emmeans)    # post-hoc comparisons
-# library(effectsize) # effect sizes
-# library(DT)         # nicer tables
+library(lme4)       # mixed models
+library(emmeans)    # post-hoc comparisons
+library(effectsize) 
+library(DT)         # nicer tables
 
 
 # ---- 2. Handbook content ----------------------------------------------------
