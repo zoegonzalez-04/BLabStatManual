@@ -15,7 +15,6 @@
 # Run with:  shiny::runApp("path/to/folder")
 # =============================================================================
 
-
 # ---- 1. Packages & setup ----------------------------------------------------
 library(shiny)
 library(bslib)
@@ -42,7 +41,7 @@ In simple terms, the t-test tells you whether two groups really differ on some m
 
 ### How it works
 
-The t-test produces a value known as a **t-statistic**, which is roughly calculated as:
+The t-test produces a value known as a **t-statistic**. The basic calculation is seen below, with slight equational variations based on the type of t-test:
 
 > t = (difference between the two group means) / the standard error (how much the data varies)
 
@@ -77,11 +76,13 @@ A t-test can be one-tailed or two-tailed:
     - An ordinal/discrete numeric variable (such as a 7-point Likert scale) can be treated as continuous, thus a numeric average can be computed.
 - **The data in each sample are roughly normally distributed (follow a bell shape).**
     - Due to the central limit theorem, if you have a large enough sample size (typically larger than 30), this assumption should automatically be met.
-    - If you have a very small sample (n < 30), you should create a histogram or Q-Q plot of the data first (`hist()`, `qqnorm()`) to see if the distribution looks normal or not.
+    - To do a visual check of the distribution, create a histogram or Q-Q plot of the data first (`hist()`, `qqnorm()`). This is especially important when the sample size is small (n <30).
+    - The Shapiro-Wilk test (shapiro.test()) and Kolmogorov-Smirnov test (ks.test()) will assess normality.
     - If normality is not met, use a Wilcoxon / Mann-Whitney test (`wilcox.test()`), which compares groups without assuming normality.
 - **The two samples (if doing an independent t-test) have equal variances, or similar spread.**
     - This is usually not an issue since the default t-test in R is Welch's t-test, which does not require an assumption of equal variances. So typically, you do not need to check this assumption.
     - If you are not using R, check what the default assumptions are for that program first.
+    - You can formally test for equality of variances using Levene's test (`car::leveneTest()`)
 ",
     code        = "
 Here is some sample code to run an independent and paired samples t-test:
@@ -130,9 +131,70 @@ A Welch's independent-samples t-test was conducted to compare the weight of chic
   anova = list(
     title       = "ANOVA",
     category    = "Comparing groups",
-    when        = "TODO: Compare means across 3+ groups, or factorial designs
-                   (e.g., 2x2 between-subjects).",
-    assumptions = c("TODO"),
+    what        = "
+ANOVA (analysis of variance) is a type of statistical test used to measure the difference between the mean/average of a numeric variable in more than two samples.
+
+An ANOVA tells you whether at least one of the groups is significantly different from the others.
+
+### How it works
+
+In simple terms, an ANOVA compares the variance in the data between the groups to the variance within the groups. From this, an **F-statistic** is calculated:
+
+> F = mean square between / mean square within
+
+Thus, if F ≈ 1, this means that the difference between the groups is approximately the same as the typical variance within the groups themselves. Therefore, any difference between groups is likely due to random chance and does not reflect any meaningful distinction.
+
+A larger F-statistic means that the variation between the groups is larger than the variation within the groups, pointing to a potentially significant difference between the group means.
+
+Similarly to the t-test, the F-statistic has a corresponding F distribution, which is used to find the associated p-value and determine whether the groups' differences are statistically significant.
+
+### Types of ANOVA
+
+There are multiple different types of ANOVA tests. The following cover the majority of the tests:
+
+**One-way ANOVA:** The most typical ANOVA, which compares means of a continuous dependent variable across <b>three or more groups by one categorical independent variable</b>. For example, you want to compare test scores from students who studied for 5 hours, 10 hours, or not at all. The test score is a continuous dependent variable and the time studied is your categorical independent variable.
+
+**Two-way ANOVA:** Compares the effect of <b>two categorical independent variables</b> on the outcome of one continuous dependent variable. For example, you want to examine how talk therapy vs. hypnosis and exercising vs. not exercising impact depression scores, both independently and combined. Type of therapy and exercise are the two categorical independent variables, and depression score is the continuous dependent variable.
+
+- In this type of ANOVA, you will get results for both a **main effect** (the effect of either one of the independent variables on their own) and an **interaction effect** (whether the effect of one independent variable depends on the level of the other).
+- In a two-way ANOVA as described above, you would have four different groups since you have two categorical factors each with 2 levels (2 x 2):
+    - People who received talk therapy and exercised
+    - People who received talk therapy and did not exercise
+    - People who received hypnosis and exercised
+    - People who received hypnosis and did not exercise
+
+**Factorial ANOVA:** A two-way ANOVA is one example of a factorial ANOVA. The same idea can be expanded to <b>multiple different categorical factors with different levels</b>. If you have three categorical variables each with 2 levels, it's a 2 x 2 x 2 factorial. If you have two variables, one with 3 levels and one with 2 levels, it's a 3 x 2 factorial design. The number of experimental groups comes from multiplying the number of levels of each factor together (e.g., a 2 x 2 x 2 design will have 8 unique groups).
+
+**Repeated Measures (Within-Subjects) ANOVA:** Compares means of a continuous dependent variable for the <b>same sample over three or more conditions or time points</b>. For example, you want to test the average mile time for a group of runners under three types of energy drinks. The sample, the group of runners, is the same, but they are being measured in three separate conditions.
+
+**Mixed-Model (Within-Between) ANOVA:** This test combines <b>at least one between-subjects factor with at least one within-subjects factor</b> on a continuous dependent variable. For example, you want to test the success of an SAT prep course in two different cities by comparing pre-program, mid-program, and post-program scores. The city the participant is in is a between-subjects factor, as each student belongs to one of two cities. The time (pre, mid, and post) factor is the within-subjects factor, as the same students are measured at 3 separate points.
+
+**ANCOVA (Analysis of Covariance):** This test compares means between groups on a continuous outcome while <b>controlling for another variable (covariate)</b>. Controlling for a covariate helps you better isolate an effect between the independent and dependent variable. For example, you want to compare the effectiveness of three different medicines while controlling for a person's baseline severity of symptoms.
+
+**MANOVA (Multivariate Analysis of Variance):** Tests whether two or more groups differ across <b>more than one continuous dependent variable</b>. While the other types of ANOVAs have one continuous outcome, a MANOVA allows you to test differences on more than one while incorporating the covariance between these dependent variables (their relationship to one another). For example, you want to compare the effectiveness of three different medicines on both weight loss and blood cholesterol levels. Thus, you are comparing means across groups (medicines) and multiple outcomes (weight and cholesterol).
+
+**MANCOVA (Multivariate Analysis of Covariance):** An extension of the ANCOVA, but with more than one continuous dependent variable. In other words, a MANCOVA tests whether two or more groups differ across <b>more than one continuous dependent variable, while controlling for a covariate</b>. For example, you want to compare the effectiveness of three different medicines on both weight loss and blood cholesterol levels while controlling for baseline weight.
+
+### Post hoc tests
+
+Since the results of an ANOVA only tell you if one or more groups differ from the others, if the initial results of the ANOVA come back as statistically significant (p < .05), it is important to then do a **post hoc test**. The post hoc test tells you specifically <b>how</b> the groups differ, aka which groups differ from which and in what direction.
+
+- In R, the go-to standard post hoc test is **Tukey's HSD** (`TukeyHSD()`). Tukey's HSD compares every possible pair of group means to help you pinpoint which specific groups differ from each other and the direction of this difference.
+",
+    assumptions = "
+**To use an ANOVA, there are a few assumptions to check first:**
+
+- **Your independent variables are categorical.**
+    - They should not be continuous variables themselves. If this is the case, a linear regression is more suitable.
+- **The dependent variables are continuous (numeric).**
+- **The continuous dependent variable is roughly normally distributed within each group.**
+    - Since ANOVA tests rely on comparing group means of the dependent variable, it is assumed that the distribution of observations within each group is normally distributed around these group means.
+    - Similarly to t-tests, you can check this assumption by creating a histogram or Q-Q plot (`hist()`, `qqnorm()`).
+- **The observations in the sample are independent from each other (for most types of ANOVAs).**
+    - This assumption does not apply in the same way to repeated measures ANOVAs, as the observations are purposely paired within subjects.
+- **The different groups have equal variances (homoscedasticity).**
+    - You can formally test this assumption in R using Levene's test (`car::leveneTest()`), which performs a hypothesis test on the assumption that variances between groups are the same. If p < .05, homoscedasticity is violated.
+",
     code        = '
 fit <- aov(dv ~ factorA * factorB, data = df)
 summary(fit)
@@ -286,7 +348,7 @@ ui <- do.call(page_navbar, c(
     nav_panel("Home",
               h2("Behavioral Lab Statistics Handbook"),
               h3("Created by: Zoe Gonzalez"),
-              p("This webpage is designed to be a handbook for the most commonly used statistical models within behavioral research. It is designed to help research fellows understand when and how to utilize specific statistical methods of analysis."),
+              p("This webpage is designed to be a handbook for the most commonly used statistical models within behavioral research. It is designed to help research fellows understand when and how to utilize specific statistical methods of analysis. This handbook is not entirely comprehensive, but rather is intended to give an overview of statistical methods to point you in the right direction. More detailed statistical resources can be found in the *Resources* tab."),
               p("Not sure what statistical test to use? Go to the \"Start Here\" tab to help you determine which test is best for your data and research question.")
     ),
     
